@@ -1,7 +1,16 @@
 {
-  "name": "mcp-tierra",
+  "name": "@cuongtran001/mcp-tierra",
   "version": "0.1.0",
-  "description": "MCP server for tierra.vn, built with mcp-anything. It works through your own logged-in browser session.",
+  "description": "MCP server for tierra.vn (Tierra Diamond jewelry and its gold-price board), built with mcp-anything. Read-only; no account needed.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cuongtranba/mcp-tierra.git"
+  },
+  "homepage": "https://github.com/cuongtranba/mcp-tierra#readme",
+  "bugs": {
+    "url": "https://github.com/cuongtranba/mcp-tierra/issues"
+  },
   "type": "module",
   "bin": {
     "mcp-tierra": "bin/serve.ts"
@@ -9,13 +18,16 @@
   "files": [
     "bin",
     "manifest.json",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "keywords": [
     "mcp",
     "model-context-protocol",
     "mcp-anything",
-    "tierra"
+    "tierra",
+    "gold-price",
+    "jewelry"
   ],
   "engines": {
     "bun": ">=1.4.0"

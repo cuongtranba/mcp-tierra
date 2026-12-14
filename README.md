@@ -1,4 +1,4 @@
-# mcp-tierra
+# @cuongtran001/mcp-tierra
 
 An MCP server for [tierra.vn](https://www.tierra.vn/) (Tierra Diamond jewelry, and its gold-price board), built with [mcp-anything](https://github.com/cuongtranba/mcp-anything). It drives a local browser through [agent-browser](https://github.com/vercel-labs/agent-browser). Every tool is a read and none needs an account.
 
@@ -11,18 +11,20 @@ An MCP server for [tierra.vn](https://www.tierra.vn/) (Tierra Diamond jewelry, a
 
 ## Install
 
-From a checkout of this repository:
+Until this package is on npm, run it from GitHub with bun:
 
 ```sh
-bun install
-bun bin/serve.ts install --client claude-code   # or claude-desktop, cursor, print
-bun bin/serve.ts eval                           # prove the tools work on this machine
+claude mcp add mcp-tierra -- bunx github:cuongtranba/mcp-tierra serve   # Claude Code; other clients: command "bunx", args ["github:cuongtranba/mcp-tierra", "serve"]
+bunx github:cuongtranba/mcp-tierra eval                                 # prove the tools work on this machine
+bunx github:cuongtranba/mcp-tierra doctor                               # check agent-browser, Chrome, the keychain and saved state
 ```
+
+Once it is published as `@cuongtran001/mcp-tierra`, `bunx @cuongtran001/mcp-tierra install --client claude-code` (or `claude-desktop`, `cursor`, `print`) adds it for you. From a checkout, use `bun install` and then `bun bin/serve.ts <command>`.
 
 To run it as an HTTP server that clients sign in to (OAuth; you approve each client with the code the server prints):
 
 ```sh
-bun bin/serve.ts serve --http --port 7341
+bunx github:cuongtranba/mcp-tierra serve --http --port 7341
 claude mcp add --transport http mcp-tierra http://127.0.0.1:7341/mcp
 ```
 
@@ -38,8 +40,12 @@ claude mcp add --transport http mcp-tierra http://127.0.0.1:7341/mcp
 
 All five are verified by `eval`. Search and product pages are read as server-rendered HTML in one request, with a UI fallback that opens the page. The gold tools use tierra.vn's own JSON API and have no UI fallback.
 
-tierra.vn sits behind Cloudflare, which refuses a browser that announces itself as headless. mcp-anything ≥ 0.5.0 presents a normal Chrome user agent. If calls still fail with HTTP 403, open the site once in a window (`bun bin/serve.ts serve --builder`, then `builder_probe_start` with `headed: true`).
+tierra.vn sits behind Cloudflare, which refuses a browser that announces itself as headless. mcp-anything ≥ 0.5.0 presents a normal Chrome user agent. If calls still fail with HTTP 403, open the site once in a window (from a checkout: `bun bin/serve.ts serve --builder`, then `builder_probe_start` with `headed: true`).
 
 ## Development
 
 This repository is a site package: `manifest.json` describes the site and mcp-anything does the rest. See [AGENTS.md](AGENTS.md).
+
+## License
+
+Apache-2.0
