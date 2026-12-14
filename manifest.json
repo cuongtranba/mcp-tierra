@@ -1,0 +1,802 @@
+{
+  "manifestVersion": 1,
+  "site": {
+    "id": "tierra",
+    "name": "Tierra Diamond",
+    "version": "0.1.1",
+    "origins": [
+      "https://www.tierra.vn"
+    ],
+    "startUrl": "https://www.tierra.vn/"
+  },
+  "limits": {
+    "minIntervalMs": 3000,
+    "jitterMs": 2000,
+    "maxPerHour": 120,
+    "maxWritesPerHour": 1
+  },
+  "tools": [
+    {
+      "name": "search_products",
+      "description": "Search Tierra jewelry (rings, wedding rings, earrings, necklaces, diamonds) by keyword, 40 per page. Returns name, sale and regular price in VND, image, and the category and slug to pass to get_product. Vietnamese keywords work best (e.g. \"nhẫn cưới\", \"bông tai\").",
+      "effect": "read",
+      "idempotent": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Result page, from 1 (see totalPages)"
+          }
+        },
+        "required": [
+          "keyword"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "VND; null when the site says \"Liên hệ\" (contact for price)"
+                },
+                "regularPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "VND; null when the site says \"Liên hệ\" (contact for price)"
+                },
+                "priceText": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "url",
+                "slug"
+              ]
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "strategies": [
+        {
+          "kind": "request",
+          "request": {
+            "method": "GET",
+            "url": "https://www.tierra.vn/search",
+            "query": {
+              "keyword": "{{keyword}}",
+              "page": "{{page}}"
+            }
+          },
+          "response": {
+            "format": "html"
+          },
+          "extract": {
+            "js": "const num = (el) => { const d = el ? el.textContent.replace(/[^0-9]/g, '') : ''; return d ? Number(d) : null; };\nconst seen = new Set();\nconst items = [];\nfor (const a of doc.querySelectorAll('.product_box_content a.product_box_content_text')) {\n  const url = a.href;\n  if (!url || seen.has(url)) continue;\n  seen.add(url);\n  const box = a.closest('.product_box_content');\n  const priceEl = a.querySelector('.product_price');\n  const regularEl = priceEl ? priceEl.querySelector('.product_regular_price .woocommerce-Price-amount') : null;\n  const saleEl = priceEl ? [...priceEl.querySelectorAll('.woocommerce-Price-amount')].find((e) => !e.closest('.product_regular_price')) : null;\n  const img = box ? box.querySelector('img') : null;\n  const parts = new URL(url).pathname.split('/').filter(Boolean);\n  items.push({\n    id: box ? box.getAttribute('data-id') || '' : '',\n    name: (a.querySelector('.product_name') || a).textContent.trim(),\n    url,\n    category: parts.length > 1 ? parts[0] : '',\n    slug: parts[parts.length - 1] || '',\n    price: num(saleEl),\n    regularPrice: num(regularEl),\n    priceText: priceEl ? priceEl.textContent.replace(/\\s+/g, ' ').trim() : '',\n    image: img ? img.getAttribute('src') || '' : '',\n  });\n}\nconst pages = [...doc.querySelectorAll('.pagination .page-numbers')].map((e) => Number(e.textContent.trim())).filter((n) => n > 0);\nconst current = doc.querySelector('.pagination .page-numbers.current');\nreturn { items, page: current ? Number(current.textContent.trim()) : 1, totalPages: pages.length ? Math.max(...pages) : 1 };"
+          }
+        },
+        {
+          "kind": "ui",
+          "steps": [
+            {
+              "open": "https://www.tierra.vn/search?keyword={{keyword}}&page={{page}}"
+            },
+            {
+              "wait": {
+                "target": {
+                  "css": ".wrapper_list_product_custom, .pagination, footer"
+                }
+              }
+            },
+            {
+              "extract": {
+                "js": "const doc = document;\nconst num = (el) => { const d = el ? el.textContent.replace(/[^0-9]/g, '') : ''; return d ? Number(d) : null; };\nconst seen = new Set();\nconst items = [];\nfor (const a of doc.querySelectorAll('.product_box_content a.product_box_content_text')) {\n  const url = a.href;\n  if (!url || seen.has(url)) continue;\n  seen.add(url);\n  const box = a.closest('.product_box_content');\n  const priceEl = a.querySelector('.product_price');\n  const regularEl = priceEl ? priceEl.querySelector('.product_regular_price .woocommerce-Price-amount') : null;\n  const saleEl = priceEl ? [...priceEl.querySelectorAll('.woocommerce-Price-amount')].find((e) => !e.closest('.product_regular_price')) : null;\n  const img = box ? box.querySelector('img') : null;\n  const parts = new URL(url).pathname.split('/').filter(Boolean);\n  items.push({\n    id: box ? box.getAttribute('data-id') || '' : '',\n    name: (a.querySelector('.product_name') || a).textContent.trim(),\n    url,\n    category: parts.length > 1 ? parts[0] : '',\n    slug: parts[parts.length - 1] || '',\n    price: num(saleEl),\n    regularPrice: num(regularEl),\n    priceText: priceEl ? priceEl.textContent.replace(/\\s+/g, ' ').trim() : '',\n    image: img ? img.getAttribute('src') || '' : '',\n  });\n}\nconst pages = [...doc.querySelectorAll('.pagination .page-numbers')].map((e) => Number(e.textContent.trim())).filter((n) => n > 0);\nconst current = doc.querySelector('.pagination .page-numbers.current');\nreturn { items, page: current ? Number(current.textContent.trim()) : 1, totalPages: pages.length ? Math.max(...pages) : 1 };"
+              }
+            }
+          ]
+        }
+      ],
+      "evals": [
+        {
+          "name": "finds wedding rings",
+          "input": {
+            "keyword": "nhẫn cưới"
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 10
+            },
+            {
+              "path": "items[].name",
+              "nonEmpty": true
+            },
+            {
+              "path": "items[].slug",
+              "nonEmpty": true
+            },
+            {
+              "path": "totalPages",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "reads a later page",
+          "input": {
+            "keyword": "bông tai",
+            "page": 2
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 1
+            },
+            {
+              "path": "page",
+              "equals": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "get_product",
+      "description": "Read one Tierra product: name, SKU, price (the lowest variant when it varies), specs, option choices (metal colour, karat, side stones), every variant with its price and stock, and images. Pass category and slug from search_products; leave category empty for products whose URL has none.",
+      "effect": "read",
+      "idempotent": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]*$",
+            "description": "First path segment of the product URL, e.g. \"bong-tai\"; empty when the URL has only the slug"
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]+$",
+            "description": "Last path segment of the product URL, e.g. \"bong-tai-dlb8122\""
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "VND; null when the site says \"Liên hệ\" (contact for price)"
+          },
+          "regularPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "VND; null when the site says \"Liên hệ\" (contact for price)"
+          },
+          "priceNote": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "specs": {
+            "type": "array"
+          },
+          "options": {
+            "type": "array"
+          },
+          "variants": {
+            "type": "array"
+          },
+          "images": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "sku",
+          "specs",
+          "variants"
+        ]
+      },
+      "strategies": [
+        {
+          "kind": "request",
+          "request": {
+            "method": "GET",
+            "url": "https://www.tierra.vn/{{category}}/{{slug}}"
+          },
+          "response": {
+            "format": "html"
+          },
+          "extract": {
+            "js": "const t = (s) => (s || '').replace(/\\s+/g, ' ').trim();\nconst num = (el) => { const d = el ? el.textContent.replace(/[^0-9]/g, '') : ''; return d ? Number(d) : null; };\nconst meta = (p) => { const m = doc.querySelector('meta[property=\"' + p + '\"]'); return m ? m.getAttribute('content') || '' : ''; };\nconst summary = doc.querySelector('.summary.entry-summary');\nif (!summary) return null;\nconst name = t((summary.querySelector('div.product_title') || summary.querySelector('h1.product_title') || {}).textContent);\nconst priceBox = summary.querySelector('.woocommerce-variation-price .price, p.price, .price');\nconst saleEl = priceBox ? priceBox.querySelector('ins .woocommerce-Price-amount') || priceBox.querySelector('.woocommerce-Price-amount') : null;\nconst regEl = priceBox ? priceBox.querySelector('del .woocommerce-Price-amount') : null;\nconst attrs = {};\nfor (const sel of summary.querySelectorAll('table.variations select')) {\n  const label = doc.querySelector('label[for=\"' + sel.id + '\"]');\n  attrs[sel.getAttribute('name')] = {\n    label: t(label ? label.textContent : sel.id),\n    options: [...sel.querySelectorAll('option')].filter((o) => o.value).map((o) => ({ value: o.value, label: t(o.textContent) })),\n  };\n}\nlet raw = [];\nconst form = summary.querySelector('form.variations_form');\ntry { raw = JSON.parse((form && form.getAttribute('data-product_variations')) || '[]'); } catch (e) { raw = []; }\nif (!Array.isArray(raw)) raw = [];\nconst variants = raw.map((v) => ({\n  sku: v.sku || '',\n  price: typeof v.display_price === 'number' ? v.display_price : null,\n  regularPrice: typeof v.display_regular_price === 'number' ? v.display_regular_price : null,\n  inStock: !!v.is_in_stock,\n  options: Object.fromEntries(Object.entries(v.attributes || {}).map(([k, val]) => {\n    const a = attrs[k];\n    const o = a && a.options.find((x) => x.value === val);\n    return [a ? a.label : k, o ? o.label : val || 'any'];\n  })),\n}));\nconst specs = [...summary.querySelectorAll('.woocommerce-product-attributes-item')].map((i) => ({\n  label: t((i.querySelector('.woocommerce-product-attributes-item__label') || {}).textContent),\n  value: t((i.querySelector('.woocommerce-product-attributes-item__value') || {}).textContent),\n}));\nconst images = [...new Set([...doc.querySelectorAll('.list-variation-images-detail-main img, .woocommerce-product-gallery img')].map((i) => i.getAttribute('data-src') || i.getAttribute('src') || '').filter((s) => /^https?:/.test(s)))];\nconst crumbs = [...doc.querySelectorAll('nav[aria-label=\"breadcrumbs\"] a, .woocommerce-breadcrumb a')].map((a) => t(a.textContent)).filter((x) => x);\nconst prices = variants.map((v) => v.price).filter((p) => typeof p === 'number');\nconst cheapest = prices.length ? variants.find((v) => v.price === Math.min(...prices)) : null;\nreturn {\n  name,\n  sku: meta('product:retailer_item_id'),\n  url: meta('og:url') || params.url,\n  category: crumbs.length > 1 ? crumbs[crumbs.length - 1] : '',\n  price: num(saleEl) ?? (cheapest ? cheapest.price : null),\n  regularPrice: num(regEl) ?? (cheapest ? cheapest.regularPrice : null),\n  priceNote: t((summary.querySelector('.woocommerce-simple-price-note') || {}).textContent),\n  availability: meta('product:availability'),\n  description: meta('og:description'),\n  specs,\n  options: Object.values(attrs).map((a) => ({ name: a.label, values: a.options.map((o) => o.label) })),\n  variants,\n  images: images.length ? images : [meta('og:image')].filter((x) => x),\n};"
+          }
+        },
+        {
+          "kind": "ui",
+          "steps": [
+            {
+              "open": "https://www.tierra.vn/{{category}}/{{slug}}"
+            },
+            {
+              "wait": {
+                "target": {
+                  "css": ".summary.entry-summary"
+                }
+              }
+            },
+            {
+              "extract": {
+                "js": "const doc = document;\nconst t = (s) => (s || '').replace(/\\s+/g, ' ').trim();\nconst num = (el) => { const d = el ? el.textContent.replace(/[^0-9]/g, '') : ''; return d ? Number(d) : null; };\nconst meta = (p) => { const m = doc.querySelector('meta[property=\"' + p + '\"]'); return m ? m.getAttribute('content') || '' : ''; };\nconst summary = doc.querySelector('.summary.entry-summary');\nif (!summary) return null;\nconst name = t((summary.querySelector('div.product_title') || summary.querySelector('h1.product_title') || {}).textContent);\nconst priceBox = summary.querySelector('.woocommerce-variation-price .price, p.price, .price');\nconst saleEl = priceBox ? priceBox.querySelector('ins .woocommerce-Price-amount') || priceBox.querySelector('.woocommerce-Price-amount') : null;\nconst regEl = priceBox ? priceBox.querySelector('del .woocommerce-Price-amount') : null;\nconst attrs = {};\nfor (const sel of summary.querySelectorAll('table.variations select')) {\n  const label = doc.querySelector('label[for=\"' + sel.id + '\"]');\n  attrs[sel.getAttribute('name')] = {\n    label: t(label ? label.textContent : sel.id),\n    options: [...sel.querySelectorAll('option')].filter((o) => o.value).map((o) => ({ value: o.value, label: t(o.textContent) })),\n  };\n}\nlet raw = [];\nconst form = summary.querySelector('form.variations_form');\ntry { raw = JSON.parse((form && form.getAttribute('data-product_variations')) || '[]'); } catch (e) { raw = []; }\nif (!Array.isArray(raw)) raw = [];\nconst variants = raw.map((v) => ({\n  sku: v.sku || '',\n  price: typeof v.display_price === 'number' ? v.display_price : null,\n  regularPrice: typeof v.display_regular_price === 'number' ? v.display_regular_price : null,\n  inStock: !!v.is_in_stock,\n  options: Object.fromEntries(Object.entries(v.attributes || {}).map(([k, val]) => {\n    const a = attrs[k];\n    const o = a && a.options.find((x) => x.value === val);\n    return [a ? a.label : k, o ? o.label : val || 'any'];\n  })),\n}));\nconst specs = [...summary.querySelectorAll('.woocommerce-product-attributes-item')].map((i) => ({\n  label: t((i.querySelector('.woocommerce-product-attributes-item__label') || {}).textContent),\n  value: t((i.querySelector('.woocommerce-product-attributes-item__value') || {}).textContent),\n}));\nconst images = [...new Set([...doc.querySelectorAll('.list-variation-images-detail-main img, .woocommerce-product-gallery img')].map((i) => i.getAttribute('data-src') || i.getAttribute('src') || '').filter((s) => /^https?:/.test(s)))];\nconst crumbs = [...doc.querySelectorAll('nav[aria-label=\"breadcrumbs\"] a, .woocommerce-breadcrumb a')].map((a) => t(a.textContent)).filter((x) => x);\nconst prices = variants.map((v) => v.price).filter((p) => typeof p === 'number');\nconst cheapest = prices.length ? variants.find((v) => v.price === Math.min(...prices)) : null;\nreturn {\n  name,\n  sku: meta('product:retailer_item_id'),\n  url: meta('og:url') || params.url,\n  category: crumbs.length > 1 ? crumbs[crumbs.length - 1] : '',\n  price: num(saleEl) ?? (cheapest ? cheapest.price : null),\n  regularPrice: num(regEl) ?? (cheapest ? cheapest.regularPrice : null),\n  priceNote: t((summary.querySelector('.woocommerce-simple-price-note') || {}).textContent),\n  availability: meta('product:availability'),\n  description: meta('og:description'),\n  specs,\n  options: Object.values(attrs).map((a) => ({ name: a.label, values: a.options.map((o) => o.label) })),\n  variants,\n  images: images.length ? images : [meta('og:image')].filter((x) => x),\n};"
+              }
+            }
+          ]
+        }
+      ],
+      "evals": [
+        {
+          "name": "reads a product with variants",
+          "input": {
+            "category": "bong-tai",
+            "slug": "bong-tai-dlb8122"
+          },
+          "expect": [
+            {
+              "path": "name",
+              "contains": "DLB8122"
+            },
+            {
+              "path": "sku",
+              "equals": "DLB8122"
+            },
+            {
+              "path": "variants",
+              "minItems": 2
+            },
+            {
+              "path": "variants[].price",
+              "type": "number"
+            },
+            {
+              "path": "specs",
+              "minItems": 1
+            }
+          ]
+        },
+        {
+          "name": "reads a product whose URL has no category",
+          "input": {
+            "category": "",
+            "slug": "mat-day-chuyen-fmd0007"
+          },
+          "expect": [
+            {
+              "path": "name",
+              "contains": "FMD0007"
+            },
+            {
+              "path": "sku",
+              "nonEmpty": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gold_prices",
+      "description": "Today's gold prices (buy and sell, VND per lượng) for one gold dealer as shown on Tierra's gold-price page: every product line it quotes (bars, rings, 24K/18K/14K jewelry).",
+      "effect": "read",
+      "idempotent": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "enum": [
+              "sjc",
+              "pnj",
+              "doji",
+              "btmc",
+              "btmh",
+              "phu-quy",
+              "mi-hong"
+            ],
+            "description": "sjc, pnj, doji, btmc (Bảo Tín Minh Châu), btmh (Bảo Tín Mạnh Hải), phu-quy, mi-hong"
+          }
+        },
+        "required": [
+          "brand"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "brand": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Price code; pass it to gold_price_history"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "buy": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Buy price in VND per lượng (37.5 g)"
+                },
+                "sell": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Sell price in VND per lượng"
+                },
+                "prevBuy": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "prevSell": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "updated": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "strategies": [
+        {
+          "kind": "request",
+          "request": {
+            "method": "GET",
+            "url": "https://www.tierra.vn/wp-json/tierra/v1/gold-price/trademark/{{brand}}"
+          },
+          "response": {
+            "format": "json"
+          },
+          "select": {
+            "items": {
+              "from": "[]",
+              "fields": {
+                "name": "name",
+                "brand": "trademark",
+                "code": "code",
+                "type": "type",
+                "buy": "priceBuy",
+                "sell": "priceSell",
+                "prevBuy": "prevPriceBuy",
+                "prevSell": "prevPriceSell",
+                "updated": "timeUpdate"
+              }
+            }
+          }
+        }
+      ],
+      "evals": [
+        {
+          "name": "SJC prices",
+          "input": {
+            "brand": "sjc"
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 1
+            },
+            {
+              "path": "items[].sell",
+              "type": "number"
+            },
+            {
+              "path": "items[].brand",
+              "matches": "^SJC$"
+            }
+          ]
+        },
+        {
+          "name": "PNJ prices",
+          "input": {
+            "brand": "pnj"
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 1
+            },
+            {
+              "path": "items[].code",
+              "nonEmpty": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "compare_gold_prices",
+      "description": "Compare today's price of one kind of gold across dealers (SJC, PNJ, DOJI, BTMC, …): buy and sell in VND per lượng.",
+      "effect": "read",
+      "idempotent": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "vang-mieng",
+              "nu-trang-9999",
+              "vang-18k",
+              "vang-14k",
+              "vang-10k"
+            ],
+            "description": "vang-mieng (SJC bars), nu-trang-9999 (24K jewelry), vang-18k, vang-14k, vang-10k"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "brand": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Price code; pass it to gold_price_history"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "buy": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Buy price in VND per lượng (37.5 g)"
+                },
+                "sell": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Sell price in VND per lượng"
+                },
+                "prevBuy": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "prevSell": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "updated": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "strategies": [
+        {
+          "kind": "request",
+          "request": {
+            "method": "GET",
+            "url": "https://www.tierra.vn/wp-json/tierra/v1/gold-price/type/{{type}}"
+          },
+          "response": {
+            "format": "json"
+          },
+          "select": {
+            "items": {
+              "from": "[]",
+              "fields": {
+                "name": "name",
+                "brand": "trademark",
+                "code": "code",
+                "type": "type",
+                "buy": "priceBuy",
+                "sell": "priceSell",
+                "prevBuy": "prevPriceBuy",
+                "prevSell": "prevPriceSell",
+                "updated": "timeUpdate"
+              }
+            }
+          }
+        }
+      ],
+      "evals": [
+        {
+          "name": "SJC bar prices across dealers",
+          "input": {
+            "type": "vang-mieng"
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 2
+            },
+            {
+              "path": "items[].sell",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "18K prices across dealers",
+          "input": {
+            "type": "vang-18k"
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 1
+            },
+            {
+              "path": "items[].type",
+              "matches": "^vang-18k$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gold_price_history",
+      "description": "Daily gold price history for one price code (from gold_prices or compare_gold_prices, e.g. \"sjc-mieng\") between two dates (YYYY-MM-DD).",
+      "effect": "read",
+      "idempotent": true,
+      "input": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "code",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "brand": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "buy": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sell": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "date"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "strategies": [
+        {
+          "kind": "request",
+          "request": {
+            "method": "GET",
+            "url": "https://www.tierra.vn/wp-json/tierra/v1/gold-price/chart",
+            "query": {
+              "code": "{{code}}",
+              "from": "{{from}}",
+              "to": "{{to}}"
+            }
+          },
+          "response": {
+            "format": "json"
+          },
+          "select": {
+            "items": {
+              "from": "[]",
+              "fields": {
+                "date": "date",
+                "name": "name",
+                "brand": "trademark",
+                "code": "code",
+                "buy": "priceBuy",
+                "sell": "priceSell"
+              }
+            }
+          }
+        }
+      ],
+      "evals": [
+        {
+          "name": "SJC bar history over a month",
+          "input": {
+            "code": "sjc-mieng",
+            "from": "2026-11-01",
+            "to": "2026-12-01"
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 5
+            },
+            {
+              "path": "items[].sell",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "PNJ bar history",
+          "input": {
+            "code": "pnj-sjc-mieng",
+            "from": "2026-11-15",
+            "to": "2026-12-01"
+          },
+          "expect": [
+            {
+              "path": "items",
+              "minItems": 1
+            },
+            {
+              "path": "items[].code",
+              "matches": "^pnj-sjc-mieng$"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

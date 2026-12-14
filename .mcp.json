@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mcp-tierra": {
+      "command": "bun",
+      "args": ["bin/serve.ts", "serve", "--builder"]
+    }
+  }
+}
