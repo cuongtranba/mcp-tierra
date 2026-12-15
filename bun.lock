@@ -5,12 +5,12 @@
     "": {
       "name": "mcp-tierra",
       "dependencies": {
-        "@cuongtran001/mcp-anything": "^0.5.0",
+        "@cuongtran001/mcp-anything": "^0.5.1",
       },
     },
   },
   "packages": {
-    "@cuongtran001/mcp-anything": ["@cuongtran001/mcp-anything@0.5.0", "", { "dependencies": { "@modelcontextprotocol/server": "^2.5.0", "ajv": "^8.20.0", "zod": "^4.6.7" }, "bin": { "mcp-anything": "src/cli.ts" } }, "sha512-aFDd57dhvw0FggKf9Kl48Y4Rt4sZzoqDeSYtrm8FtrnYFnR8ejtW2XTB1ZTy4QXjVD6PAaRokZmtTpAUk4h3JA=="],
+    "@cuongtran001/mcp-anything": ["@cuongtran001/mcp-anything@0.5.1", "", { "dependencies": { "@modelcontextprotocol/server": "^2.5.0", "ajv": "^8.20.0", "zod": "^4.6.7" }, "bin": { "mcp-anything": "src/cli.ts" } }, "sha512-dcwMGHTPnBriIHRUDo0vLu3GCQziEH4b7zIbXckjPWhL2fEbtR6bTa/9ceIT19nzxdV+h5gDeWmFs8MHffW88A=="],
 
     "@modelcontextprotocol/core": ["@modelcontextprotocol/core@2.5.0", "", { "dependencies": { "zod": "^4.2.0" } }, "sha512-rnEcZtyZm/TLb0jmeeHpq4vRGFqUWjwx/6Jrlp3Bd41xAIDD6V27h8E+551bI6NjRIBybN74dUA5rWdKlKeD4A=="],
 
