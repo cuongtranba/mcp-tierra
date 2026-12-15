@@ -37,6 +37,6 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@cuongtran001/mcp-anything": "^0.5.1"
+    "@cuongtran001/mcp-anything": "^0.5.2"
   }
 }
